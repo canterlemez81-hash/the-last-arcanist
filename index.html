@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080611">
+<title>THE LAST ARCANIST</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080611;color:white;font-family:Arial;overflow:hidden}
+#ana{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(circle,#35105c,#080611 65%)}
+h1{font-size:clamp(42px,9vw,85px);margin:0;color:#c18aff;text-shadow:0 0 30px #922cff}
+p{letter-spacing:4px;color:#d7c1ef}
+button{padding:16px 35px;margin:10px;border:1px solid #b16aff;border-radius:8px;background:#7724cf;color:white;font-weight:bold;font-size:16px}
+#oyun{display:none;position:fixed;inset:0;background:#000}
+canvas{width:100%;height:100%;display:block}
+#durum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:white;background:#080611;font-size:18px}
+#geri{position:absolute;top:10px;right:10px;z-index:5}
+</style>
+</head>
+<body>
+
+<div id="ana">
+<h1>THE LAST<br>ARCANIST</h1>
+<p>THE POWER OF MAGIC IS YOURS</p>
+<p>Büyünün gücünü keşfet ve savaş alanına gir.</p>
+<button onclick="oyunuBaslat()">OYNA</button>
+</div>
+
+<div id="oyun">
+<button id="geri" onclick="location.reload()">ANA SAYFA</button>
+<canvas id="canvas"></canvas>
+<div id="durum">PORTAL AÇILIYOR...</div>
+</div>
+
+<script>
+let basladi=false;
+
+async function oyunuBaslat(){
+if(basladi)return;
+basladi=true;
+
+document.getElementById("ana").style.display="none";
+document.getElementById("oyun").style.display="block";
+
+const durum=document.getElementById("durum");
+const canvas=document.getElementById("canvas");
+
+try{
+const jsDosyasi=await fetch("index.js");
+if(!jsDosyasi.ok)throw Error("index.js bulunamadı.");
+
+const script=document.createElement("script");
+script.src="index.js";
+script.onload=async()=>{
+try{
+if(typeof Engine==="undefined")throw Error("Godot motoru bulunamadı.");
+
+const engine=new Engine({
+args:[],
+canvas:canvas,
+canvasResizePolicy:2,
+executable:"index",
+experimentalVK:false,
+focusCanvas:true
+});
+
+await engine.startGame({
+onProgress:(a,b)=>{
+durum.textContent=b>0?
+"PORTAL AÇILIYOR... "+Math.round(a/b*100)+"%":
+"OYUN YÜKLENİYOR...";
+}
+});
+
+durum.style.display="none";
+}catch(e){
+durum.textContent="OYUN BAŞLATILAMADI: "+e.message;
+console.error(e);
+}
+};
+
+script.onerror=()=>durum.textContent="JavaScript dosyası yüklenemedi.";
+document.body.appendChild(script);
+
+}catch(e){
+durum.textContent="HATA: "+e.message;
+console.error(e);
+}
+}
+</script>
+</body>
+</html>
